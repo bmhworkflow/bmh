@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BMH WORKFLOW</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#6e1023">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BMH">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #6e1023; }
+  body { display: flex; flex-direction: column; height: 100dvh; box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); font: 17px/1.5 system-ui, sans-serif; color: #fff; }
+  iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+  #wait { margin: auto; padding: 24px; text-align: center; }
+  #wait img { width: 112px; height: 112px; border-radius: 50%; }
+  button { font: inherit; min-height: 44px; padding: 0 20px; border: 0; border-radius: 6px; background: #fff; color: #6e1023; font-weight: 700; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="wait"><img src="icon-192.png" alt=""><p id="say" role="status">Opening BMH WORKFLOW…</p><button id="again" hidden>Try again</button></div>
+<iframe id="app" title="BMH WORKFLOW" allow="clipboard-write" hidden></iframe>
+<script>
+  // This page only opens the app. It holds no hospital data.
+  const APP = 'https://script.google.com/macros/s/AKfycbx7QtHe4sjU2hk6Qah490ILicbtoPI7Q77wLV9Z-JMj78k4jOd_6O78U39eAJdu5va5/exec';
+  const $ = i => document.getElementById(i);
+  const box = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { } } };
+
+  // Keeps the sign in on this phone, for the app's own Google address only
+  addEventListener('message', e => {
+    if (!/^https:\/\/([a-z0-9-]+-)?script\.googleusercontent\.com$/.test(e.origin) || !e.data) return;
+    if (e.data.bmh === 'ask') e.source.postMessage({ bmh: 'kept', tok: box.get('bmh_tok'), uid: box.get('bmh_uid') }, e.origin);
+    if (e.data.bmh === 'keep') { box.set('bmh_tok', e.data.tok); box.set('bmh_uid', e.data.uid); }
+  });
+
+  function open_() {
+    const off = !navigator.onLine;
+    $('say').textContent = off ? 'No internet. Connect and try again.' : 'Opening BMH WORKFLOW…';
+    $('again').hidden = !off;
+    if (off) return;
+    $('app').onload = () => { $('wait').hidden = true; $('app').hidden = false; };
+    $('app').src = APP;
+  }
+  $('again').onclick = open_;
+  open_();
+</script>
+</body>
+</html>
