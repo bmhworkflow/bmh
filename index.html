@@ -18,7 +18,8 @@
   html, body { margin: 0; height: 100%; background: #9c2444; }
   body { display: flex; flex-direction: column; height: 100dvh; box-sizing: border-box; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); font: 17px/1.5 system-ui, sans-serif; color: #fff; }
   iframe { flex: 1; width: 100%; border: 0; background: #fff; }
-  #wait { margin: auto; padding: 24px; text-align: center; }
+  iframe.off { position: absolute; visibility: hidden; height: 100%; }
+  #wait { margin: auto; padding: 24px; max-width: 24em; text-align: center; }
   #wait img { width: 112px; height: 112px; border-radius: 50%; }
   button { font: inherit; min-height: 44px; padding: 0 20px; border: 0; border-radius: 6px; background: #fff; color: #9c2444; font-weight: 700; }
   [hidden] { display: none !important; }
@@ -26,10 +27,10 @@
 </head>
 <body>
 <div id="wait"><img src="icon-192.png" alt=""><p id="say" role="status">Opening BMH WORKFLOW…</p><button id="again" hidden>Try again</button></div>
-<iframe id="app" title="BMH WORKFLOW" allow="clipboard-write" hidden></iframe>
+<iframe id="app" title="BMH WORKFLOW" allow="clipboard-write" class="off"></iframe>
 <script>
   // This page only opens the app. It holds no hospital data.
-  const PAGE = '2'; // raise this number whenever this file changes
+  const PAGE = '3'; // raise this number whenever this file changes
   const APP = 'https://script.google.com/macros/s/AKfycbx7QtHe4sjU2hk6Qah490ILicbtoPI7Q77wLV9Z-JMj78k4jOd_6O78U39eAJdu5va5/exec';
   const GOOGLE = /^https:\/\/([a-z0-9-]+-)?script\.googleusercontent\.com$/;
   const $ = i => document.getElementById(i);
@@ -38,6 +39,7 @@
   // Keeps the sign in on this phone, for the app's own Google address only
   addEventListener('message', e => {
     if (!GOOGLE.test(e.origin) || !e.data) return;
+    if (e.data.bmh === 'ask') { clearTimeout(slow); $('wait').hidden = true; $('app').classList.remove('off'); }
     if (e.data.bmh === 'ask') e.source.postMessage({ bmh: 'kept', tok: box.get('bmh_tok'), uid: box.get('bmh_uid') }, e.origin);
     if (e.data.bmh === 'keep') { box.set('bmh_tok', e.data.tok); box.set('bmh_uid', e.data.uid); }
   });
@@ -45,12 +47,15 @@
   // The app has a newer version, or was away for long: load it again from Google
   addEventListener('message', e => { if (GOOGLE.test(e.origin) && e.data && e.data.bmh === 'renew') open_(); });
 
+  let slow = 0;
   function open_() {
     const off = !navigator.onLine;
     $('say').textContent = off ? 'No internet. Connect and try again.' : 'Opening BMH WORKFLOW…';
     $('again').hidden = !off;
     if (off) return;
-    $('app').onload = () => { $('wait').hidden = true; $('app').hidden = false; };
+    // The app says hello when it is ready. Until then this screen stays, so a Google error page is never shown
+    clearTimeout(slow);
+    slow = setTimeout(() => { $('say').textContent = 'The app did not open. Check the internet and try again. If it still does not open, tell the admin: the app access must be set to "Anyone".'; $('again').hidden = false; }, 20000);
     $('app').src = APP + '?t=' + Date.now(); // never an old stored copy
   }
   $('again').onclick = open_;
